@@ -50,7 +50,7 @@
                                 <span>&rarr;</span>
                             </button>
                         </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                             <div class="bg-white p-3 rounded-xl border border-orange-100 shadow-2xs">
                                 <div class="text-[11px] font-medium text-slate-500">মোট অর্ডার</div>
                                 <div class="text-xl font-black text-slate-900 mt-0.5" id="dashTotalOrders">0</div>
@@ -75,6 +75,13 @@
                                     <span>ডেলিভারি রাজস্ব</span>
                                 </div>
                                 <div class="text-lg font-black text-emerald-700 mt-0.5" id="dashDeliveredRevenue">৳০.০০</div>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1 bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-3 rounded-xl border border-emerald-500 shadow-2xs">
+                                <div class="text-[11px] font-bold text-emerald-100 flex items-center justify-between">
+                                    <span>মোট র প্রফিট</span>
+                                    <span id="dashDeliveredProfitMargin" class="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-mono">0%</span>
+                                </div>
+                                <div class="text-lg font-black text-white mt-0.5" id="dashDeliveredRawProfit">৳০.০০</div>
                             </div>
                         </div>
                     </div>

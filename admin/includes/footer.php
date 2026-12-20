@@ -4940,6 +4940,8 @@
             const cancel = parseInt(stats.cancel || 0);
             const total = parseInt(stats.total || 0);
             const deliveredRevenue = parseFloat(stats.delivered_revenue || 0);
+            const deliveredRawProfit = parseFloat(stats.delivered_raw_profit || 0);
+            const deliveredProfitMargin = parseFloat(stats.delivered_profit_margin || 0);
 
             // Nav badges
             $('#badgeActiveOrderCount').text(activeOrders);
@@ -4962,6 +4964,8 @@
             $('#dashPendingOrders').text(pending);
             $('#dashProcessingOrders').text(processing);
             $('#dashDeliveredRevenue').text('৳' + formatPrice(deliveredRevenue));
+            $('#dashDeliveredRawProfit').text((deliveredRawProfit >= 0 ? '+৳' : '-৳') + formatPrice(Math.abs(deliveredRawProfit)));
+            $('#dashDeliveredProfitMargin').text(deliveredProfitMargin.toFixed(1) + '%');
 
             // Status filter button counters (Active, Pending, Processing)
             $('#filterCountActive').text(activeOrders);
@@ -5052,7 +5056,17 @@
 
                 const items = Array.isArray(ord.items) ? ord.items : [];
                 let itemsHtml = '';
+                let ordCostSum = 0;
+                let ordProfitSum = 0;
                 items.forEach(it => {
+                    const qty = Math.max(1, parseInt(it.quantity || 1));
+                    const costUnit = parseFloat(it.cost_price || 0);
+                    const itemCost = parseFloat(it.total_cost != null ? it.total_cost : (costUnit * qty));
+                    const itemProfit = parseFloat(it.total_profit != null ? it.total_profit : (parseFloat(it.total_price || 0) - itemCost));
+                    ordCostSum += itemCost;
+                    ordProfitSum += itemProfit;
+                    const pClass = itemProfit >= 0 ? 'text-emerald-700' : 'text-rose-600';
+                    const pSign = itemProfit >= 0 ? '+৳' : '-৳';
                     const variantText = [it.size ? `সাইজ: ${escapeHtml(it.size)}` : '', it.color ? `কালার: ${escapeHtml(it.color)}` : ''].filter(Boolean).join(' | ');
                     itemsHtml += `
                         <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 last:border-b-0">
@@ -5063,6 +5077,7 @@
                                 <div class="min-w-0">
                                     <div class="font-bold text-slate-800 truncate">${escapeHtml(it.product_name)}</div>
                                     ${variantText ? `<div class="text-[10px] text-orange-600 font-semibold">${variantText}</div>` : ''}
+                                    <div class="text-[10px] text-slate-400 font-mono">হোলসেল: ৳${formatPrice(costUnit)} &bull; লাভ: <span class="${pClass} font-bold">${pSign}${formatPrice(Math.abs(itemProfit))}</span></div>
                                 </div>
                             </div>
                             <div class="text-right shrink-0 pl-2">
@@ -5072,6 +5087,12 @@
                         </div>
                     `;
                 });
+                const ordProfit = parseFloat(ord.raw_profit != null ? ord.raw_profit : ordProfitSum);
+                const ordCost = parseFloat(ord.total_cost != null ? ord.total_cost : ordCostSum);
+                const ordSubtotal = parseFloat(ord.subtotal || 0);
+                const ordMargin = ord.profit_margin != null ? parseFloat(ord.profit_margin) : (ordSubtotal > 0 ? (ordProfit / ordSubtotal) * 100 : 0);
+                const ordProfitBadgeClass = ordProfit >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200';
+                const ordProfitSign = ordProfit >= 0 ? '+৳' : '-৳';
 
                 const cardHtml = `
                     <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-2xs transition hover:border-slate-300">
@@ -5089,7 +5110,8 @@
                                     ${statusBadge}
                                 </div>
                                 <div class="text-right shrink-0">
-                                    <span class="text-xs font-black text-orange-600 font-mono">৳${formatPrice(ord.total_amount)}</span>
+                                    <span class="text-xs font-black text-orange-600 font-mono block">৳${formatPrice(ord.total_amount)}</span>
+                                    <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded border text-[9px] font-bold font-mono ${ordProfitBadgeClass}">লাভ ${ordProfitSign}${formatPrice(Math.abs(ordProfit))}</span>
                                 </div>
                             </div>
 
@@ -5203,10 +5225,12 @@
 
                             <!-- Footer: Total & Actions -->
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-                                <div class="flex items-center space-x-2 text-xs">
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                     <span class="px-2 py-0.5 bg-slate-100 rounded text-slate-600 font-semibold text-[11px]">ক্যাশ অন ডেলিভারি</span>
                                     <span class="text-slate-400">&bull;</span>
                                     <span class="text-slate-600">মোট প্রদেয়: <strong class="text-sm font-black text-orange-600 font-mono">৳${formatPrice(ord.total_amount)}</strong></span>
+                                    <span class="text-slate-400">&bull;</span>
+                                    <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold font-mono ${ordProfitBadgeClass}" title="হোলসেল খরচ: ৳${formatPrice(ordCost)}">র প্রফিট: ${ordProfitSign}${formatPrice(Math.abs(ordProfit))} (${ordMargin.toFixed(1)}%)</span>
                                 </div>
                                 <div class="flex items-center space-x-2 self-end sm:self-auto">
                                     <button type="button" onclick="openOrderDetailsModal('${ord.uuid}')"
@@ -5253,22 +5277,44 @@
             const query = ($('#completedOrderSearchInput').val() || '').trim().toLowerCase();
             const completed = orders.filter(ord => ord.status === 'delivered');
 
-            // Financial & Account calculations
+            // Financial & Account calculations (including Raw Profit = Retail - Wholesale)
             let totalSubtotal = 0;
             let totalDelivery = 0;
             let grandTotal = 0;
+            let totalCost = 0;
+            let totalRawProfit = 0;
 
             completed.forEach(ord => {
                 totalSubtotal += parseFloat(ord.subtotal || 0);
                 totalDelivery += parseFloat(ord.delivery_charge || 0);
                 grandTotal += parseFloat(ord.total_amount || 0);
+                if (ord.raw_profit != null && ord.total_cost != null) {
+                    totalCost += parseFloat(ord.total_cost || 0);
+                    totalRawProfit += parseFloat(ord.raw_profit || 0);
+                } else {
+                    const ordItems = Array.isArray(ord.items) ? ord.items : [];
+                    ordItems.forEach(it => {
+                        const qty = Math.max(1, parseInt(it.quantity || 1));
+                        const c = parseFloat(it.total_cost != null ? it.total_cost : (parseFloat(it.cost_price || 0) * qty));
+                        const p = parseFloat(it.total_profit != null ? it.total_profit : (parseFloat(it.total_price || 0) - c));
+                        totalCost += c;
+                        totalRawProfit += p;
+                    });
+                }
             });
+
+            const avgMargin = totalSubtotal > 0 ? (totalRawProfit / totalSubtotal) * 100 : 0;
+            const avgProfitPerOrder = completed.length > 0 ? (totalRawProfit / completed.length) : 0;
 
             // Update Account Cards
             $('#compStatTotalOrders').text(completed.length);
             $('#compStatItemRevenue').text('৳' + formatPrice(totalSubtotal));
             $('#compStatDeliveryFee').text('৳' + formatPrice(totalDelivery));
             $('#compStatTotalRevenue').text('৳' + formatPrice(grandTotal));
+            $('#compStatTotalCost').text('৳' + formatPrice(totalCost));
+            $('#compStatRawProfit').text((totalRawProfit >= 0 ? '+৳' : '-৳') + formatPrice(Math.abs(totalRawProfit)));
+            $('#compStatProfitMargin').text(avgMargin.toFixed(1) + '%');
+            $('#compStatAvgProfit').text((avgProfitPerOrder >= 0 ? '+৳' : '-৳') + formatPrice(Math.abs(avgProfitPerOrder)));
             $('#completedOrdersHeaderCountBadge').text(completed.length + 'টি সম্পন্ন');
 
             // Apply search filter
@@ -5311,7 +5357,17 @@
 
                 const items = Array.isArray(ord.items) ? ord.items : [];
                 let itemsHtml = '';
+                let cCostSum = 0;
+                let cProfitSum = 0;
                 items.forEach(it => {
+                    const qty = Math.max(1, parseInt(it.quantity || 1));
+                    const costUnit = parseFloat(it.cost_price || 0);
+                    const itemCost = parseFloat(it.total_cost != null ? it.total_cost : (costUnit * qty));
+                    const itemProfit = parseFloat(it.total_profit != null ? it.total_profit : (parseFloat(it.total_price || 0) - itemCost));
+                    cCostSum += itemCost;
+                    cProfitSum += itemProfit;
+                    const pClass = itemProfit >= 0 ? 'text-emerald-700' : 'text-rose-600';
+                    const pSign = itemProfit >= 0 ? '+৳' : '-৳';
                     const variantText = [it.size ? `সাইজ: ${escapeHtml(it.size)}` : '', it.color ? `কালার: ${escapeHtml(it.color)}` : ''].filter(Boolean).join(' | ');
                     itemsHtml += `
                         <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 last:border-b-0">
@@ -5322,6 +5378,7 @@
                                 <div class="min-w-0">
                                     <div class="font-bold text-slate-800 truncate">${escapeHtml(it.product_name)}</div>
                                     ${variantText ? `<div class="text-[10px] text-emerald-600 font-semibold">${variantText}</div>` : ''}
+                                    <div class="text-[10px] text-slate-400 font-mono">হোলসেল: ৳${formatPrice(costUnit)} &bull; লাভ: <span class="${pClass} font-bold">${pSign}${formatPrice(Math.abs(itemProfit))}</span></div>
                                 </div>
                             </div>
                             <div class="text-right shrink-0 pl-2">
@@ -5331,6 +5388,12 @@
                         </div>
                     `;
                 });
+                const cProfit = parseFloat(ord.raw_profit != null ? ord.raw_profit : cProfitSum);
+                const cCost = parseFloat(ord.total_cost != null ? ord.total_cost : cCostSum);
+                const cSubtotal = parseFloat(ord.subtotal || 0);
+                const cMargin = ord.profit_margin != null ? parseFloat(ord.profit_margin) : (cSubtotal > 0 ? (cProfit / cSubtotal) * 100 : 0);
+                const cProfitBadgeClass = cProfit >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200';
+                const cProfitSign = cProfit >= 0 ? '+৳' : '-৳';
 
                 const cardHtml = `
                     <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-2xs transition hover:border-emerald-300">
@@ -5348,7 +5411,8 @@
                                     ${statusBadge}
                                 </div>
                                 <div class="text-right shrink-0">
-                                    <span class="text-xs font-black text-emerald-600 font-mono">৳${formatPrice(ord.total_amount)}</span>
+                                    <span class="text-xs font-black text-emerald-600 font-mono block">৳${formatPrice(ord.total_amount)}</span>
+                                    <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded border text-[9px] font-bold font-mono ${cProfitBadgeClass}">লাভ ${cProfitSign}${formatPrice(Math.abs(cProfit))}</span>
                                 </div>
                             </div>
 
@@ -5456,12 +5520,14 @@
                             </div>
 
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-                                <div class="flex items-center space-x-3 text-xs">
+                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                                     <span class="text-slate-500">সাবটোটাল: <strong class="text-slate-800 font-mono">৳${formatPrice(ord.subtotal)}</strong></span>
                                     <span class="text-slate-300">+</span>
                                     <span class="text-slate-500">ডেলিভারি ফি: <strong class="text-slate-800 font-mono">৳${formatPrice(ord.delivery_charge)}</strong></span>
                                     <span class="text-slate-400">&bull;</span>
                                     <span class="text-emerald-700 font-bold">আদায়কৃত মোট: <strong class="text-sm font-black text-emerald-700 font-mono">৳${formatPrice(ord.total_amount)}</strong></span>
+                                    <span class="text-slate-400">&bull;</span>
+                                    <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold font-mono ${cProfitBadgeClass}" title="হোলসেল খরচ: ৳${formatPrice(cCost)}">র প্রফিট: ${cProfitSign}${formatPrice(Math.abs(cProfit))} (${cMargin.toFixed(1)}%)</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
                                     <div class="inline-flex items-center rounded-xl bg-amber-50 border border-amber-200 p-0.5 shadow-2xs">

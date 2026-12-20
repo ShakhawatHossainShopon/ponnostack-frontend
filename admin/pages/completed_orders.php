@@ -68,6 +68,44 @@
                         </div>
                     </div>
 
+                    <!-- Raw Profit Analytics Summary (Wholesale vs Retail) -->
+                    <div class="bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border border-emerald-200 rounded-2xl p-4 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-emerald-200/60">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
+                                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">র প্রফিট অ্যানালিটিক্স (Raw Profit Analytics)</h3>
+                                    <p class="text-[10px] sm:text-[11px] text-slate-500">হোলসেল (কেনা) দাম বাদ দিয়ে প্রতিটি ডেলিভারি অর্ডারের প্রকৃত লাভ</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-bold text-emerald-700 font-mono">বিক্রয় মূল্য − হোলসেল মূল্য</span>
+                        </div>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs">
+                                <div class="text-[11px] font-semibold text-slate-500">মোট হোলসেল খরচ</div>
+                                <div class="mt-1 text-lg sm:text-xl font-black text-slate-800 font-mono" id="compStatTotalCost">৳0</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">পণ্যের মোট কেনা দাম</div>
+                            </div>
+                            <div class="bg-emerald-600 text-white border border-emerald-700 rounded-xl p-3 shadow-2xs">
+                                <div class="text-[11px] font-bold text-emerald-100">মোট র প্রফিট (Raw Profit)</div>
+                                <div class="mt-1 text-lg sm:text-xl font-black text-white font-mono" id="compStatRawProfit">৳0</div>
+                                <div class="text-[10px] text-emerald-100 mt-0.5">ডেলিভারি ফি বাদে নিট পণ্য লাভ</div>
+                            </div>
+                            <div class="bg-white border border-emerald-200 rounded-xl p-3 shadow-2xs">
+                                <div class="text-[11px] font-semibold text-emerald-700">গড় প্রফিট মার্জিন</div>
+                                <div class="mt-1 text-lg sm:text-xl font-black text-emerald-700 font-mono" id="compStatProfitMargin">0%</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">(র প্রফিট ÷ বিক্রয়) × ১০০</div>
+                            </div>
+                            <div class="bg-white border border-blue-200 rounded-xl p-3 shadow-2xs">
+                                <div class="text-[11px] font-semibold text-blue-700">অর্ডার প্রতি গড় লাভ</div>
+                                <div class="mt-1 text-lg sm:text-xl font-black text-blue-700 font-mono" id="compStatAvgProfit">৳0</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">গড় র প্রফিট / সম্পন্ন অর্ডার</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Search Controls -->
                     <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
                         <div class="relative">
